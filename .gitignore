@@ -1,0 +1,10 @@
+node_modules/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/molly-games-release.keystore
+molly-games-release.keystore
+keystore.properties
+.keystore-credentials
+.DS_Store
