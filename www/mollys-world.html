@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Molly's World — Virtual Pet</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:#1c2b3a; color:#fff; overflow-x:hidden; }
+  #app { max-width:520px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; background:linear-gradient(#7ec8e3,#bfe8f5); }
+  /* ---------- header ---------- */
+  header { display:flex; align-items:center; gap:10px; padding:12px 14px 8px; }
+  #avatar { width:46px; height:46px; border-radius:50%; background:#2e7d32; border:3px solid #fff; display:flex; align-items:center; justify-content:center; font-size:26px; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+  #nameBox { flex:1; }
+  #petName { font-size:19px; font-weight:800; text-shadow:0 1px 3px rgba(0,0,0,.35); }
+  #xpBar { height:8px; background:rgba(0,0,0,.3); border-radius:5px; margin-top:4px; overflow:hidden; }
+  #xpFill { height:100%; width:0%; background:linear-gradient(90deg,#ffd23e,#ff9f1c); border-radius:5px; transition:width .4s; }
+  #lvlBadge { background:#ff9f1c; color:#fff; font-weight:800; font-size:13px; padding:4px 9px; border-radius:14px; box-shadow:0 2px 4px rgba(0,0,0,.3); }
+  #coinsBox { background:rgba(0,0,0,.35); border-radius:16px; padding:5px 11px; font-weight:800; font-size:15px; }
+  #streakBox { background:rgba(0,0,0,.35); border-radius:16px; padding:5px 9px; font-weight:800; font-size:14px; }
+  /* ---------- scene ---------- */
+  #scene { position:relative; height:330px; margin:6px 12px; border-radius:18px; overflow:hidden; box-shadow:0 6px 18px rgba(0,0,0,.35); background:linear-gradient(#8fd3f4,#e8f7ff 65%,#a8d8a8); transition:background 1s; }
+  #scene.night { background:linear-gradient(#1b2a4a,#3a4a6b 60%,#223); }
+  #scene.sunset { background:linear-gradient(#ff9a5a,#ffc46b 55%,#f7c8a0); }
+  #scene.sleeping { filter:brightness(.55) saturate(.8); }
+  .decor { position:absolute; }
+  #plant { left:14px; bottom:52px; font-size:52px; }
+  #mirror { right:16px; top:26px; font-size:44px; display:none; }
+  #lights { top:8px; left:0; right:0; text-align:center; font-size:20px; letter-spacing:6px; display:none; }
+  #swing { left:50%; transform:translateX(-50%); top:0; font-size:0; display:none; }
+  #speech { position:absolute; top:12px; left:50%; transform:translateX(-50%); background:#fff; color:#333; border-radius:16px; padding:8px 14px; font-size:14px; font-weight:700; max-width:82%; text-align:center; box-shadow:0 3px 8px rgba(0,0,0,.25); z-index:4; }
+  #speech:after { content:''; position:absolute; bottom:-8px; left:50%; margin-left:-8px; border:8px solid transparent; border-top-color:#fff; border-bottom:0; }
+  #mollyWrap { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); width:210px; height:230px; cursor:pointer; z-index:3; }
+  #mollyWrap.happy { animation:bounce .55s ease infinite alternate; }
+  @keyframes bounce { from { transform:translateX(-50%) translateY(0); } to { transform:translateX(-50%) translateY(-14px); } }
+  #mollyWrap.eating { animation:eat .3s ease infinite alternate; }
+  @keyframes eat { from { transform:translateX(-50%) rotate(-3deg); } to { transform:translateX(-50%) rotate(3deg); } }
+  #mollyWrap.sleepy { animation:sway 2.4s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform:translateX(-50%) rotate(-2deg); } to { transform:translateX(-50%) rotate(2deg); } }
+  #branch { position:absolute; left:50%; bottom:44px; transform:translateX(-50%); width:260px; height:16px; background:#6b4a2f; border-radius:8px; z-index:2; box-shadow:0 3px 5px rgba(0,0,0,.3); }
+  #branch:after { content:'🍃'; position:absolute; right:8px; top:-22px; font-size:22px; }
+  #branch:before { content:'🍃'; position:absolute; left:14px; top:-18px; font-size:18px; }
+  #floor { position:absolute; left:0; right:0; bottom:0; height:52px; background:#8a6b4f; z-index:1; }
+  #floor:after { content:'🌻 🌼 🌻'; position:absolute; right:12px; top:8px; font-size:20px; }
+  .zzz { position:absolute; font-size:24px; font-weight:800; color:#fff; text-shadow:0 2px 4px rgba(0,0,0,.4); animation:floatUp 2.2s ease-in infinite; opacity:0; z-index:4; }
+  @keyframes floatUp { 0% { opacity:0; transform:translateY(0); } 20% { opacity:1; } 100% { opacity:0; transform:translateY(-46px); } }
+  .heart { position:absolute; font-size:22px; animation:floatUp 1.6s ease-out forwards; z-index:5; pointer-events:none; }
+  .seedDrop { position:absolute; font-size:26px; animation:dropIn .5s ease-in forwards; z-index:5; pointer-events:none; }
+  @keyframes dropIn { from { transform:translateY(-40px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  /* ---------- stats ---------- */
+  #stats { margin:4px 12px; background:rgba(255,255,255,.92); border-radius:14px; padding:10px 12px; color:#333; box-shadow:0 3px 10px rgba(0,0,0,.25); }
+  .statRow { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px; font-weight:700; }
+  .statRow .ico { width:24px; text-align:center; font-size:16px; }
+  .statRow .lbl { width:86px; }
+  .bar { flex:1; height:12px; background:#e0e0e0; border-radius:6px; overflow:hidden; }
+  .fill { height:100%; border-radius:6px; transition:width .5s, background .5s; }
+  .statRow .val { width:32px; text-align:right; }
+  .low { animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.45; } }
+  /* ---------- actions ---------- */
+  #actions { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 12px; }
+  .act { background:#fff; color:#333; border:none; border-radius:14px; padding:12px 4px 9px; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 3px 8px rgba(0,0,0,.25); }
+  .act .big { font-size:26px; display:block; margin-bottom:2px; }
+  .act:active { transform:scale(.96); }
+  .act:disabled { opacity:.45; }
+  .act small { display:block; font-size:10px; color:#888; font-weight:600; margin-top:1px; }
+  /* ---------- log + buttons ---------- */
+  #log { margin:2px 12px 8px; background:rgba(0,0,0,.3); border-radius:12px; padding:8px 12px; font-size:12.5px; line-height:1.7; max-height:86px; overflow:hidden; }
+  #log div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #footBtns { display:flex; gap:8px; margin:0 12px 14px; }
+  .fbtn { flex:1; background:rgba(0,0,0,.4); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:20px; padding:9px 0; font-size:13px; font-weight:700; cursor:pointer; }
+  /* ---------- overlays / modals ---------- */
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center; z-index:20; padding:16px; }
+  .card { background:#fff; color:#333; border-radius:18px; padding:18px; width:100%; max-width:420px; max-height:82vh; overflow-y:auto; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  .card h2 { font-size:20px; margin-bottom:4px; }
+  .card p.sub { font-size:13px; color:#777; margin-bottom:12px; }
+  .shopItem { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid #eee; border-radius:12px; margin:8px 0; }
+  .shopItem .ic { font-size:30px; }
+  .shopItem .inf { flex:1; }
+  .shopItem .inf b { font-size:14px; }
+  .shopItem .inf span { display:block; font-size:12px; color:#777; }
+  .buyBtn { background:#2e9e4f; color:#fff; border:none; border-radius:18px; padding:8px 14px; font-weight:800; cursor:pointer; }
+  .buyBtn:disabled { background:#bbb; }
+  .owned { background:#e8f5e9; color:#2e7d32; font-weight:800; font-size:12px; padding:6px 10px; border-radius:14px; }
+  .closeBtn { width:100%; margin-top:10px; background:#333; color:#fff; border:none; border-radius:20px; padding:11px; font-weight:800; cursor:pointer; }
+  .ach { display:flex; gap:10px; align-items:center; padding:9px; border-bottom:1px solid #f0f0f0; }
+  .ach .ic { font-size:26px; }
+  .ach.done .ic { filter:none; }
+  .ach:not(.done) { opacity:.45; }
+  .ach:not(.done) .ic { filter:grayscale(1); }
+  .ach b { font-size:13.5px; display:block; }
+  .ach span { font-size:12px; color:#777; }
+  #toast { position:fixed; top:14px; left:50%; transform:translateX(-50%) translateY(-80px); background:#333; color:#fff; padding:10px 18px; border-radius:24px; font-weight:700; font-size:14px; z-index:30; transition:transform .35s; box-shadow:0 4px 14px rgba(0,0,0,.4); max-width:92%; text-align:center; }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+  .hidden { display:none !important; }
+  /* mini-game */
+  #gameCanvas { width:100%; height:300px; background:linear-gradient(#8fd3f4,#e8f7ff); border-radius:12px; display:block; touch-action:none; }
+  #gameHud { display:flex; justify-content:space-between; font-weight:800; margin:8px 2px; font-size:15px; }
+  .tabs { display:flex; gap:6px; margin-bottom:10px; }
+  .tab { flex:1; padding:8px; border:none; border-radius:16px; background:#eee; font-weight:800; cursor:pointer; font-size:13px; }
+  .tab.on { background:#2e9e4f; color:#fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="avatar">🦜</div>
+    <div id="nameBox">
+      <div id="petName">Molly</div>
+      <div id="xpBar"><div id="xpFill"></div></div>
+    </div>
+    <div id="lvlBadge">Lv 1</div>
+    <div id="coinsBox">🪙 <span id="coins">0</span></div>
+    <div id="streakBox">🔥 <span id="streak">0</span></div>
+  </header>
+
+  <div id="scene">
+    <div id="lights" class="decor">✨💡✨💡✨💡✨</div>
+    <div id="mirror" class="decor">🪞</div>
+    <div id="plant" class="decor">🪴</div>
+    <div id="speech">Hi! I'm Molly! Take care of me! 💚</div>
+    <div id="mollyWrap" title="Tap to pet Molly!">
+      <!-- Molly the parrot, drawn as SVG so she can blink, flap and change mood -->
+      <svg id="mollySvg" viewBox="0 0 210 230" width="210" height="230">
+        <!-- tail feathers -->
+        <g id="tail">
+          <path d="M105 185 L88 228 Q105 222 112 228 Z" fill="#1b6e2e"/>
+          <path d="M112 186 L104 230 Q118 224 122 228 Z" fill="#2e9e4f"/>
+          <path d="M100 184 L84 222 Q98 220 104 226 Z" fill="#1565c0"/>
+        </g>
+        <!-- body -->
+        <ellipse id="body" cx="105" cy="140" rx="52" ry="62" fill="#43a047"/>
+        <ellipse cx="88" cy="150" rx="26" ry="38" fill="#66bb6a" opacity=".7"/>
+        <!-- wing -->
+        <g id="wing">
+          <path d="M62 120 Q40 150 58 178 Q78 160 76 128 Z" fill="#2e7d32"/>
+          <path d="M64 132 Q52 152 60 168" stroke="#1b5e20" stroke-width="3" fill="none"/>
+        </g>
+        <!-- head -->
+        <circle id="head" cx="108" cy="66" r="40" fill="#43a047"/>
+        <circle cx="96" cy="58" r="12" fill="#aeea00" opacity=".55"/>
+        <!-- crest -->
+        <path d="M100 30 Q108 12 118 28 Q112 22 106 32 Z" fill="#2e7d32"/>
+        <!-- beak -->
+        <path id="beak" d="M140 58 Q164 62 158 78 Q148 92 138 80 Q132 68 140 58 Z" fill="#ff8f00"/>
+        <path d="M140 58 Q154 60 156 70" stroke="#e65100" stroke-width="2" fill="none"/>
+        <!-- eyes -->
+        <g id="eyesOpen">
+          <circle cx="96" cy="60" r="7" fill="#fff"/><circle cx="97" cy="61" r="3.5" fill="#222"/>
+          <circle cx="122" cy="60" r="7" fill="#fff"/><circle cx="123" cy="61" r="3.5" fill="#222"/>
+        </g>
+        <g id="eyesHappy" style="display:none">
+          <path d="M89 62 Q96 54 103 62" stroke="#222" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M115 62 Q122 54 129 62" stroke="#222" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        </g>
+        <g id="eyesClosed" style="display:none">
+          <path d="M89 60 L103 60" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+          <path d="M115 60 L129 60" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <!-- cheek blush -->
+        <circle id="blush" cx="88" cy="80" r="7" fill="#ff8a80" opacity="0"/>
+        <circle id="blush2" cx="128" cy="80" r="7" fill="#ff8a80" opacity="0"/>
+        <!-- feet -->
+        <path d="M88 200 L84 210 M88 200 L92 210" stroke="#ff8f00" stroke-width="4" stroke-linecap="round"/>
+        <path d="M122 200 L118 210 M122 200 L126 210" stroke="#ff8f00" stroke-width="4" stroke-linecap="round"/>
+        <!-- dirt spots (shown when dirty) -->
+        <g id="dirt" style="display:none" fill="#6d4c41">
+          <circle cx="80" cy="120" r="9"/><circle cx="130" cy="160" r="8"/><circle cx="108" cy="100" r="6"/>
+        </g>
+        <!-- sick cross -->
+        <g id="sickMark" style="display:none">
+          <path d="M150 30 L166 46 M166 30 L150 46" stroke="#e53935" stroke-width="5" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+    <div id="branch"></div>
+    <div id="floor"></div>
+  </div>
+
+  <div id="stats">
+    <div class="statRow"><span class="ico">🍽️</span><span class="lbl">Hunger</span><div class="bar"><div class="fill" id="fillHunger" style="background:#ff7043"></div></div><span class="val" id="valHunger">100</span></div>
+    <div class="statRow"><span class="ico">😊</span><span class="lbl">Happiness</span><div class="bar"><div class="fill" id="fillHappy" style="background:#ffd23e"></div></div><span class="val" id="valHappy">100</span></div>
+    <div class="statRow"><span class="ico">⚡</span><span class="lbl">Energy</span><div class="bar"><div class="fill" id="fillEnergy" style="background:#42a5f5"></div></div><span class="val" id="valEnergy">100</span></div>
+    <div class="statRow"><span class="ico">🫧</span><span class="lbl">Clean</span><div class="bar"><div class="fill" id="fillClean" style="background:#26a69a"></div></div><span class="val" id="valClean">100</span></div>
+    <div class="statRow"><span class="ico">❤️</span><span class="lbl">Health</span><div class="bar"><div class="fill" id="fillHealth" style="background:#ef5350"></div></div><span class="val" id="valHealth">100</span></div>
+  </div>
+
+  <div id="actions">
+    <button class="act" id="btnFeed">🌻<span class="big">Feed</span><small id="feedHint">Seed · 5🪙</small></button>
+    <button class="act" id="btnPlay">🎮<span class="big">Play</span><small>Seed Catch · earn 🪙</small></button>
+    <button class="act" id="btnClean">🛁<span class="big">Clean</span><small>Bath time!</small></button>
+    <button class="act" id="btnSleep">😴<span class="big">Sleep</span><small>Restore energy</small></button>
+    <button class="act" id="btnPet">🤗<span class="big">Cuddle</span><small>Free · +happy</small></button>
+    <button class="act" id="btnShop">🛍️<span class="big">Shop</span><small>Food · Toys · Decor</small></button>
+  </div>
+
+  <div id="log"></div>
+  <div id="footBtns">
+    <button class="fbtn" id="btnAch">🏆 Achievements</button>
+    <button class="fbtn" id="btnSound">🔊 Sound: On</button>
+    <button class="fbtn" id="btnReset">↺ Reset Pet</button>
+  </div>
+</div>
+
+<!-- Shop modal -->
+<div id="shopModal" class="overlay hidden">
+  <div class="card">
+    <h2>🛍️ Molly's Shop</h2>
+    <p class="sub">Your coins: <b>🪙 <span id="shopCoins">0</span></b> · Tap a food to feed it right away!</p>
+    <div class="tabs">
+      <button class="tab on" data-tab="food">🍽️ Food</button>
+      <button class="tab" data-tab="toys">🧸 Toys</button>
+      <button class="tab" data-tab="decor">🏠 Decor</button>
+    </div>
+    <div id="shopList"></div>
+    <button class="closeBtn" id="closeShop">Close</button>
+  </div>
+</div>
+
+<!-- Achievements modal -->
+<div id="achModal" class="overlay hidden">
+  <div class="card">
+    <h2>🏆 Achievements</h2>
+    <p class="sub">Complete them to earn coins and XP!</p>
+    <div id="achList"></div>
+    <button class="closeBtn" id="closeAch">Close</button>
+  </div>
+</div>
+
+<!-- Mini-game modal -->
+<div id="gameModal" class="overlay hidden">
+  <div class="card">
+    <h2>🎮 Seed Catch!</h2>
+    <p class="sub">Move Molly with your finger or mouse. Catch seeds, dodge the chillies! 30 seconds.</p>
+    <div id="gameHud"><span>⏱ <span id="gameTime">30</span>s</span><span>🌻 <span id="gameScore">0</span></span><span>🪙 <span id="gameCoins">0</span></span></div>
+    <canvas id="gameCanvas" width="380" height="300"></canvas>
+    <button class="closeBtn" id="closeGame">End Game</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="molly-billing.js"></script>
+<script src="molly-pass.js"></script>
+<!-- PLAY_BILLING_ANDROID -->
+<script>
+"use strict";
+/* ============================== MOLLY'S WORLD ============================== */
+const $ = id => document.getElementById(id);
+const SAVE_KEY = 'mollysWorldSaveV1';
+/* Molly Pass: ?pass=1 or localStorage.mollyPass === "1" */
+const PASS = (function () { try { return new URLSearchParams(location.search).get('pass') === '1' || localStorage.getItem('mollyPass') === '1'; } catch (e) { return false; } })();
+const PASS_MULT = PASS ? 2 : 1;
+const PREMIUM_IDS = ['chilli', 'mirror', 'swing', 'lights'];
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+/* ---------- catalogue ---------- */
+const FOODS = [
+  { id: 'seed', name: 'Sunflower Seed', ico: '🌻', cost: 5, hunger: 18, happy: 4, xp: 8, lvl: 1, desc: 'Molly\u2019s everyday favourite.' },
+  { id: 'apple', name: 'Apple Slice', ico: '🍎', cost: 15, hunger: 30, happy: 10, xp: 14, lvl: 2, desc: 'Sweet and crunchy.' },
+  { id: 'nut', name: 'Walnut', ico: '🥜', cost: 25, hunger: 42, happy: 12, xp: 20, lvl: 3, desc: 'A cracking good treat.' },
+  { id: 'chilli', name: 'Red Chilli', ico: '🌶️', cost: 40, hunger: 55, happy: 25, xp: 30, lvl: 5, desc: 'Parrots LOVE chilli. Molly goes wild!' }
+];
+const TOYS = [
+  { id: 'bell', name: 'Jingle Bell', ico: '🔔', cost: 60, xp: 25, lvl: 2, desc: 'Ring ring! +happiness when you play.' },
+  { id: 'mirror', name: 'Little Mirror', ico: '🪞', cost: 120, xp: 40, lvl: 4, desc: 'Molly loves chatting to herself.' },
+  { id: 'swing', name: 'Wooden Swing', ico: '🪵', cost: 200, xp: 60, lvl: 6, desc: 'A proper swing for the perch.' }
+];
+const DECOR = [
+  { id: 'plant', name: 'Potted Plant', ico: '🪴', cost: 50, xp: 20, lvl: 1, desc: 'Greenery for the room.' },
+  { id: 'lights', name: 'Fairy Lights', ico: '💡', cost: 150, xp: 45, lvl: 3, desc: 'Cosy evening glow.' }
+];
+const ACHIEVEMENTS = [
+  { id: 'firstMeal', ico: '🍽️', name: 'First Meal', desc: 'Feed Molly for the first time.', reward: 20, test: s => s.stats.feeds >= 1 },
+  { id: 'feeder10', ico: '🌻', name: 'Top Chef', desc: 'Feed Molly 10 times.', reward: 50, test: s => s.stats.feeds >= 10 },
+  { id: 'player', ico: '🎮', name: 'Game On', desc: 'Play Seed Catch once.', reward: 25, test: s => s.stats.games >= 1 },
+  { id: 'rich100', ico: '🪙', name: 'Coin Collector', desc: 'Hold 100 coins at once.', reward: 30, test: s => s.coins >= 100 },
+  { id: 'rich500', ico: '💰', name: 'Parrot Millionaire', desc: 'Hold 500 coins at once.', reward: 100, test: s => s.coins >= 500 },
+  { id: 'streak3', ico: '🔥', name: '3-Day Streak', desc: 'Visit Molly 3 days in a row.', reward: 60, test: s => s.streak >= 3 },
+  { id: 'streak7', ico: '🌟', name: 'Week of Love', desc: 'Visit Molly 7 days in a row.', reward: 150, test: s => s.streak >= 7 },
+  { id: 'lvl5', ico: '🎖️', name: 'Best Friends', desc: 'Reach level 5.', reward: 80, test: s => s.level >= 5 },
+  { id: 'happy100', ico: '😍', name: 'Pure Joy', desc: 'Get Molly\u2019s happiness to 100.', reward: 40, test: s => s.happy >= 100 },
+  { id: 'shopper', ico: '🛍️', name: 'Shopaholic', desc: 'Buy 5 things from the shop.', reward: 50, test: s => s.stats.bought >= 5 }
+];
+const SPEECH = {
+  hungry: ['I\u2019m SO hungry! 🌻', 'Feed me, please! My tummy is rumbling...', 'A sunflower seed would be lovely right now!'],
+  bored: ['I\u2019m bored! Play with me? 🎮', 'Let\u2019s play Seed Catch!', 'Wanna cuddle? 🤗'],
+  tired: ['I\u2019m sleepy... 😴', 'Can I have a nap, please?', 'Yaaawn... bedtime?'],
+  dirty: ['I feel mucky! Bath time? 🛁', 'My feathers are all dusty...'],
+  sick: ['I don\u2019t feel well... 🤒', 'My tummy hurts. Help me?'],
+  sleepy: ['Zzz... 😴', '...snore...', 'Shhh... I\u2019m dreaming of seeds...'],
+  happy: ['I love you! 💚', 'Best day ever! Squawk!', 'You\u2019re my favourite human!', 'Wheee! Life is good!'],
+  idle: ['Squawk! 🦜', 'Hellooo! 💚', 'What shall we do today?', 'Polly wants a... sunflower seed!']
+};
+
+/* ---------- state ---------- */
+function defaultState() {
+  return {
+    hunger: 85, happy: 85, energy: 85, clean: 85, health: 100,
+    coins: 40, xp: 0, level: 1, streak: 1, lastVisitDay: todayKey(),
+    sleeping: false, muted: false,
+    inventory: { seed: 2 },
+    owned: { plant: true },
+    stats: { feeds: 0, games: 0, bought: 0, pets: 0, cleans: 0 },
+    achievements: {},
+    log: [],
+    createdAt: Date.now(), lastSeen: Date.now()
+  };
+}
+function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function loadState() {
+  try {
+    const raw = read(SAVE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || typeof s.hunger !== 'number') return null;
+    return Object.assign(defaultState(), s);
+  } catch (e) { return null; }
+}
+let S = loadState();
+let isNew = false;
+if (!S) { S = defaultState(); isNew = true; }
+const LOCAL_SEEN = isNew ? 0 : (S.lastSeen || 0);
+let cloudTimer = null;
+function save() {
+  S.lastSeen = Date.now(); store(SAVE_KEY, JSON.stringify(S));
+  if (PASS && window.MollyPass) {
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(() => { window.MollyPass.api('profile', { device_id: window.MollyPass.deviceId(), pet_state: S }).catch(() => {}); }, 1500);
+  }
+}
+
+/* ---------- audio (tiny synthesized chirps) ---------- */
+let AC = null;
+function audioInit() {
+  if (AC) return;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+}
+function chirp(freq, dur, vol) {
+  if (!AC || S.muted) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq, AC.currentTime);
+    o.frequency.exponentialRampToValueAtTime(freq * 1.6, AC.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.15, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + dur);
+  } catch (e) {}
+}
+function happyChirp() { chirp(1400, 0.12, 0.18); setTimeout(() => chirp(1800, 0.12, 0.18), 110); setTimeout(() => chirp(2200, 0.15, 0.15), 220); }
+function sadChirp() { chirp(500, 0.3, 0.12); }
+
+/* ---------- helpers ---------- */
+function clamp(v) { return Math.max(0, Math.min(100, v)); } // keep floats internally; round only for display
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function log(msg) {
+  S.log.unshift(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' — ' + msg);
+  S.log = S.log.slice(0, 6);
+  renderLog();
+}
+function renderLog() { $('log').innerHTML = S.log.map(l => '<div>' + l + '</div>').join('') || '<div>Molly is waiting for you... 💚</div>'; }
+function addXp(n) {
+  S.xp += n * PASS_MULT;
+  const need = S.level * 100;
+  if (S.xp >= need) {
+    S.xp -= need; S.level++;
+    S.coins += 25 * S.level;
+    toast('🎉 Level up! Molly is now level ' + S.level + '! Bonus 🪙' + (25 * S.level));
+    happyChirp();
+    log('Molly reached level ' + S.level + '!');
+    checkAchievements();
+  }
+  renderHeader();
+}
+function checkAchievements() {
+  for (const a of ACHIEVEMENTS) {
+    if (!S.achievements[a.id] && a.test(S)) {
+      S.achievements[a.id] = true;
+      S.coins += a.reward;
+      addXp(15);
+      toast('🏆 Achievement: ' + a.name + '! +🪙' + a.reward);
+      log('Achievement unlocked: ' + a.name);
+    }
+  }
+  renderHeader();
+}
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function setSpeech(text) { $('speech').textContent = text; }
+function floatEmoji(emoji) {
+  const el = document.createElement('div');
+  el.className = 'heart';
+  el.textContent = emoji;
+  el.style.left = (30 + Math.random() * 60) + '%';
+  el.style.top = '40%';
+  $('scene').appendChild(el);
+  setTimeout(() => el.remove(), 1700);
+}
+
+/* ---------- rendering ---------- */
+function renderHeader() {
+  $('coins').textContent = S.coins;
+  $('streak').textContent = S.streak;
+  $('lvlBadge').textContent = 'Lv ' + S.level;
+  $('xpFill').style.width = Math.min(100, (S.xp / (S.level * 100)) * 100) + '%';
+  $('shopCoins').textContent = S.coins;
+}
+function renderStats() {
+  const rows = [
+    ['Hunger', S.hunger], ['Happy', S.happy], ['Energy', S.energy], ['Clean', S.clean], ['Health', S.health]
+  ];
+  for (const [k, v] of rows) {
+    const f = $('fill' + k), val = $('val' + k);
+    f.style.width = v + '%';
+    val.textContent = Math.round(v);
+    const low = v < 25;
+    f.parentElement.parentElement.classList.toggle('low', low);
+    f.style.background = v < 25 ? '#e53935' : v < 50 ? '#fb8c00' : '';
+  }
+}
+function mood() {
+  if (S.health < 30) return 'sick';
+  if (S.sleeping) return 'sleepy';
+  if (S.hunger < 25) return 'hungry';
+  if (S.energy < 25) return 'tired';
+  if (S.clean < 25) return 'dirty';
+  if (S.happy < 25) return 'bored';
+  if (S.happy >= 85 && S.hunger >= 70) return 'happy';
+  return 'idle';
+}
+function renderMolly() {
+  const m = mood();
+  const wrap = $('mollyWrap');
+  wrap.classList.toggle('happy', m === 'happy');
+  wrap.classList.toggle('eating', S._eating);
+  wrap.classList.toggle('sleepy', S.sleeping);
+  $('scene').classList.toggle('sleeping', S.sleeping);
+  $('eyesOpen').style.display = (m === 'happy') ? 'none' : (S.sleeping ? 'none' : '');
+  $('eyesHappy').style.display = (m === 'happy') ? '' : 'none';
+  $('eyesClosed').style.display = S.sleeping ? '' : 'none';
+  $('blush').style.opacity = (m === 'happy') ? '1' : '0';
+  $('blush2').style.opacity = (m === 'happy') ? '1' : '0';
+  $('dirt').style.display = S.clean < 30 ? '' : 'none';
+  $('sickMark').style.display = (m === 'sick') ? '' : 'none';
+  $('mirror').style.display = S.owned.mirror ? '' : 'none';
+  $('lights').style.display = S.owned.lights ? '' : 'none';
+  $('plant').style.display = S.owned.plant ? '' : 'none';
+  $('btnSleep').querySelector('.big').textContent = S.sleeping ? 'Wake' : 'Sleep';
+  $('btnSleep').querySelector('small').textContent = S.sleeping ? 'Time to wake up!' : 'Restore energy';
+  const hour = new Date().getHours();
+  const scene = $('scene');
+  scene.classList.toggle('night', hour >= 20 || hour < 6);
+  scene.classList.toggle('sunset', (hour >= 17 && hour < 20));
+}
+function renderAll() { renderHeader(); renderStats(); renderMolly(); renderLog(); }
+
+/* ---------- decay, offline catch-up, streaks ---------- */
+function tick() {
+  if (S.sleeping) {
+    S.energy = clamp(S.energy + 1.2);
+    S.hunger = clamp(S.hunger - 0.15);
+    S.happy = clamp(S.happy - 0.05);
+    S.clean = clamp(S.clean - 0.05);
+  } else {
+    S.hunger = clamp(S.hunger - 0.45);
+    S.happy = clamp(S.happy - 0.3);
+    S.energy = clamp(S.energy - 0.25);
+    S.clean = clamp(S.clean - 0.18);
+  }
+  const worst = Math.min(S.hunger, S.happy, S.energy, S.clean);
+  if (worst < 20) S.health = clamp(S.health - 0.8);
+  else if (worst > 55) S.health = clamp(S.health + 0.5);
+  if (S.health <= 0) { S.health = 1; }
+  if (Math.random() < 0.12) setSpeech(pick(SPEECH[mood()]));
+  renderStats(); renderMolly();
+  save();
+}
+function offlineCatchUp() {
+  const mins = Math.floor((Date.now() - (S.lastSeen || Date.now())) / 60000);
+  if (mins < 5) return;
+  const away = Math.min(mins, 720); // cap at 12h
+  S.hunger = clamp(S.hunger - away * 0.09);
+  S.happy = clamp(S.happy - away * 0.06);
+  S.energy = clamp(S.energy + (S.sleeping ? away * 0.15 : -away * 0.05));
+  S.clean = clamp(S.clean - away * 0.04);
+  const worst = Math.min(S.hunger, S.happy, S.energy, S.clean);
+  if (worst < 20) S.health = clamp(S.health - away * 0.03);
+  if (mins >= 60) {
+    const hrs = Math.floor(mins / 60);
+    toast('💚 Welcome back! Molly missed you for ' + hrs + 'h. She needs some love!');
+    log('You were away ' + hrs + 'h — Molly missed you!');
+  }
+}
+function updateStreak() {
+  const today = todayKey();
+  if (S.lastVisitDay === today) return;
+  const y = new Date(Date.now() - 86400000);
+  const yesterday = y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate();
+  if (S.lastVisitDay === yesterday) {
+    S.streak++;
+    const bonus = 10 + S.streak * 5;
+    S.coins += bonus;
+    toast('🔥 Day ' + S.streak + ' streak! Daily bonus +🪙' + bonus);
+    log('Day ' + S.streak + ' streak! Bonus 🪙' + bonus);
+  } else {
+    S.streak = 1;
+    S.coins += 10;
+    toast('🔥 New streak started! Daily bonus +🪙10');
+  }
+  S.lastVisitDay = today;
+  checkAchievements();
+}
+
+/* ---------- actions ---------- */
+function feed(foodId) {
+  const food = FOODS.find(f => f.id === foodId);
+  if (!food) return;
+  if (S.level < food.lvl) { toast('🔒 ' + food.name + ' unlocks at level ' + food.lvl + '!'); return; }
+  if (S.sleeping) { toast('😴 Molly is asleep — wake her up first!'); return; }
+  if (S.coins < food.cost) { toast('Not enough coins! Play Seed Catch to earn more. 🎮'); return; }
+  S.coins -= food.cost;
+  S.hunger = clamp(S.hunger + food.hunger);
+  S.happy = clamp(S.happy + food.happy);
+  S.stats.feeds++;
+  S._eating = true;
+  setSpeech('Yum! ' + food.name + '! 😋');
+  floatEmoji('😋');
+  happyChirp();
+  addXp(food.xp);
+  log('Molly ate a ' + food.name + ' (-🪙' + food.cost + ')');
+  setTimeout(() => { S._eating = false; renderMolly(); }, 1600);
+  checkAchievements();
+  renderAll(); save();
+}
+function doClean() {
+  if (S.sleeping) { toast('😴 Molly is asleep — wake her up first!'); return; }
+  S.clean = 100;
+  S.happy = clamp(S.happy + 8);
+  S.stats.cleans++;
+  setSpeech('Splish splash! I\u2019m all clean! 🫧');
+  floatEmoji('🫧'); floatEmoji('💧');
+  happyChirp();
+  addXp(10);
+  log('Molly had a bath 🛁');
+  renderAll(); save();
+}
+function doSleepToggle() {
+  audioInit();
+  S.sleeping = !S.sleeping;
+  if (S.sleeping) {
+    setSpeech('Good night... Zzz 😴');
+    log('Molly went to sleep 😴');
+    const z = document.createElement('div');
+    z.className = 'zzz'; z.textContent = 'Z z z';
+    z.style.left = '62%'; z.style.top = '18%';
+    z.id = 'zzzEl';
+    $('scene').appendChild(z);
+  } else {
+    setSpeech('Good morning! I feel great! ☀️');
+    S.energy = clamp(S.energy + 5);
+    log('Molly woke up refreshed! ☀️');
+    const z = $('zzzEl'); if (z) z.remove();
+    happyChirp();
+  }
+  renderAll(); save();
+}
+function doPet() {
+  if (S.sleeping) { toast('😴 Shhh... Molly is asleep.'); return; }
+  audioInit();
+  S.happy = clamp(S.happy + 6);
+  S.stats.pets++;
+  setSpeech(pick(['Hehe! That tickles! 💚', 'Purr... I mean, squawk! 💚', 'More head scratches please!']));
+  floatEmoji('💚'); floatEmoji('💚');
+  happyChirp();
+  addXp(3);
+  log('You cuddled Molly 🤗');
+  renderAll(); save();
+}
+$('mollyWrap').addEventListener('click', doPet);
+$('btnFeed').addEventListener('click', () => { audioInit(); feed('seed'); });
+$('btnClean').addEventListener('click', () => { audioInit(); doClean(); });
+$('btnSleep').addEventListener('click', doSleepToggle);
+$('btnPet').addEventListener('click', doPet);
+$('btnShop').addEventListener('click', () => { renderShop('food'); $('shopModal').classList.remove('hidden'); });
+$('closeShop').addEventListener('click', () => $('shopModal').classList.add('hidden'));
+$('btnAch').addEventListener('click', () => { renderAchievements(); $('achModal').classList.remove('hidden'); });
+$('closeAch').addEventListener('click', () => $('achModal').classList.add('hidden'));
+$('btnSound').addEventListener('click', () => {
+  S.muted = !S.muted;
+  $('btnSound').textContent = S.muted ? '🔇 Sound: Off' : '🔊 Sound: On';
+  save();
+});
+$('btnReset').addEventListener('click', () => {
+  if (confirm('Start over with a brand new Molly? Your coins, level and progress will be lost.')) {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    location.reload();
+  }
+});
+
+/* ---------- shop ---------- */
+let shopTab = 'food';
+function renderShop(tab) {
+  shopTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
+  const list = $('shopList');
+  let html = '';
+  if (tab === 'food') {
+    for (const f of FOODS) {
+      const locked = !PASS && S.level < f.lvl;
+      html += '<div class="shopItem"><div class="ic">' + f.ico + '</div><div class="inf"><b>' + f.name + '</b><span>' + f.desc + ' +' + f.hunger + ' hunger, +' + f.happy + ' happy' + (locked ? ' · 🔒 Level ' + f.lvl : '') + '</span></div>' +
+        '<button class="buyBtn" data-buy="food" data-id="' + f.id + '" ' + ((locked || S.coins < f.cost) ? 'disabled' : '') + '>🪙' + f.cost + '</button></div>';
+    }
+  } else if (tab === 'toys') {
+    for (const t of TOYS) {
+      const owned = !!S.owned[t.id], locked = !PASS && S.level < t.lvl;
+      html += '<div class="shopItem"><div class="ic">' + t.ico + '</div><div class="inf"><b>' + t.name + '</b><span>' + t.desc + (locked ? ' · 🔒 Level ' + t.lvl : '') + '</span></div>' +
+        (owned ? '<span class="owned">Owned ✓</span>' : '<button class="buyBtn" data-buy="toy" data-id="' + t.id + '" ' + ((locked || S.coins < t.cost) ? 'disabled' : '') + '>🪙' + t.cost + '</button>') + '</div>';
+    }
+    html += '<p style="font-size:12px;color:#888;margin-top:6px">Toys make Play time happier — Molly gains extra happiness from games once she has toys!</p>';
+  } else {
+    for (const d of DECOR) {
+      const owned = !!S.owned[d.id], locked = !PASS && S.level < d.lvl;
+      html += '<div class="shopItem"><div class="ic">' + d.ico + '</div><div class="inf"><b>' + d.name + '</b><span>' + d.desc + (locked ? ' · 🔒 Level ' + d.lvl : '') + '</span></div>' +
+        (owned ? '<span class="owned">Owned ✓</span>' : '<button class="buyBtn" data-buy="decor" data-id="' + d.id + '" ' + ((locked || S.coins < d.cost) ? 'disabled' : '') + '>🪙' + d.cost + '</button>') + '</div>';
+    }
+  }
+  list.innerHTML = html;
+  if (!PASS) list.querySelectorAll('[data-buy]').forEach(b => {
+    if (PREMIUM_IDS.indexOf(b.dataset.id) !== -1) { b.disabled = false; b.textContent = '🔒 Pass'; b.dataset.buy = 'premium'; }
+  });
+  list.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => buyItem(b.dataset.buy, b.dataset.id)));
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => renderShop(t.dataset.tab)));
+function buyItem(kind, id) {
+  if (kind === 'premium') {
+    if (window.MollyPass) window.MollyPass.show({ reason: 'This is a Molly Pass item.' });
+    else location.href = '/';
+    return;
+  }
+  if (kind === 'food') { feed(id); renderShop('food'); return; }
+  const item = (kind === 'toy' ? TOYS : DECOR).find(x => x.id === id);
+  if (!item || S.owned[id]) return;
+  if (S.coins < item.cost) { toast('Not enough coins!'); return; }
+  S.coins -= item.cost;
+  S.owned[id] = true;
+  S.stats.bought++;
+  addXp(item.xp);
+  toast('🎉 You bought the ' + item.name + '!');
+  log('Bought ' + item.name + ' (-🪙' + item.cost + ')');
+  happyChirp();
+  checkAchievements();
+  renderShop(kind === 'toy' ? 'toys' : 'decor');
+  renderAll(); save();
+}
+function renderAchievements() {
+  $('achList').innerHTML = ACHIEVEMENTS.map(a => {
+    const done = !!S.achievements[a.id];
+    return '<div class="ach ' + (done ? 'done' : '') + '"><div class="ic">' + a.ico + '</div><div><b>' + a.name + (done ? ' ✓' : '') + '</b><span>' + a.desc + ' · Reward 🪙' + a.reward + '</span></div></div>';
+  }).join('');
+}
+
+/* ---------- Seed Catch mini-game ---------- */
+const game = { running: false, t: 0, score: 0, coins: 0, items: [], px: 190, timer: null, raf: null };
+const gc = $('gameCanvas');
+const gtx = gc.getContext('2d');
+let gamePointerX = 190;
+function gamePos(e) {
+  const r = gc.getBoundingClientRect();
+  const cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  return Math.max(24, Math.min(356, cx * (gc.width / r.width)));
+}
+gc.addEventListener('pointermove', e => { gamePointerX = gamePos(e); });
+gc.addEventListener('pointerdown', e => { gamePointerX = gamePos(e); });
+function startGame() {
+  if (S.sleeping) { toast('😴 Molly is asleep — wake her up first!'); return; }
+  if (S.energy < 15) { toast('⚡ Molly is too tired to play! Let her sleep first.'); return; }
+  audioInit();
+  game.running = true; game.t = 30; game.score = 0; game.coins = 0; game.items = []; game.px = 190;
+  $('gameTime').textContent = '30';
+  $('gameScore').textContent = '0';
+  $('gameCoins').textContent = '0';
+  $('gameModal').classList.remove('hidden');
+  setSpeech('Seed Catch! Move me to catch the seeds! 🎮');
+  game.timer = setInterval(() => {
+    game.t--;
+    $('gameTime').textContent = game.t;
+    if (game.t <= 0) endGame();
+  }, 1000);
+  let last = 0;
+  const loop = ts => {
+    if (!game.running) return;
+    const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+    last = ts;
+    game.px += (gamePointerX - game.px) * Math.min(1, dt * 10);
+    if (Math.random() < dt * 2.2) {
+      const roll = Math.random();
+      game.items.push({
+        x: 20 + Math.random() * 340, y: -20,
+        vy: 120 + Math.random() * 90,
+        kind: roll < 0.12 ? 'gold' : roll < 0.3 ? 'chilli' : 'seed'
+      });
+    }
+    gtx.clearRect(0, 0, gc.width, gc.height);
+    gtx.fillStyle = '#8a6b4f';
+    gtx.fillRect(0, 268, gc.width, 32);
+    // Molly (the catcher)
+    gtx.font = '44px serif';
+    gtx.textAlign = 'center';
+    gtx.fillText('🦜', game.px, 262);
+    for (let i = game.items.length - 1; i >= 0; i--) {
+      const it = game.items[i];
+      it.y += it.vy * dt;
+      gtx.font = '26px serif';
+      gtx.fillText(it.kind === 'gold' ? '⭐' : it.kind === 'chilli' ? '🌶️' : '🌻', it.x, it.y);
+      if (it.y > 250 && Math.abs(it.x - game.px) < 34) {
+        if (it.kind === 'chilli') {
+          game.score = Math.max(0, game.score - 3);
+          sadChirp();
+        } else {
+          const v = it.kind === 'gold' ? 5 : 1;
+          game.score += v;
+          game.coins += v;
+          chirp(1600, 0.08, 0.12);
+        }
+        $('gameScore').textContent = game.score;
+        $('gameCoins').textContent = game.coins;
+        game.items.splice(i, 1);
+      } else if (it.y > 300) game.items.splice(i, 1);
+    }
+    game.raf = requestAnimationFrame(loop);
+  };
+  game.raf = requestAnimationFrame(loop);
+}
+function endGame() {
+  if (!game.running) return;
+  game.running = false;
+  clearInterval(game.timer);
+  cancelAnimationFrame(game.raf);
+  S.coins += game.coins * PASS_MULT;
+  S.energy = clamp(S.energy - 12);
+  S.happy = clamp(S.happy + 10 + (S.owned.bell ? 5 : 0) + (S.owned.mirror ? 5 : 0));
+  S.stats.games++;
+  addXp(12 + Math.floor(game.score / 5));
+  toast('🎮 Game over! Score ' + game.score + ' — earned 🪙' + game.coins + '!');
+  log('Played Seed Catch: score ' + game.score + ', earned 🪙' + game.coins);
+  setSpeech(game.score >= 20 ? 'I\u2019m a seed-catching champion! 🏆' : 'That was fun! Let\u2019s play again soon!');
+  checkAchievements();
+  renderAll(); save();
+  setTimeout(() => $('gameModal').classList.add('hidden'), 600);
+}
+$('btnPlay').addEventListener('click', startGame);
+$('closeGame').addEventListener('click', endGame);
+
+/* ---------- boot ---------- */
+(function boot() {
+  updateStreak();
+  offlineCatchUp();
+  renderAll();
+  if (S.muted) $('btnSound').textContent = '🔇 Sound: Off';
+  if (isNew) {
+    log('Welcome to Molly\u2019s World! 💚');
+    log('Molly starts with 2 sunflower seeds — feed her!');
+    setSpeech('Hi! I\u2019m Molly! Take care of me! 💚');
+  } else {
+    const m = mood();
+    if (m === 'hungry') setSpeech('I\u2019m hungry! Feed me! 🌻');
+    else if (m === 'tired') setSpeech('I\u2019m sleepy... 😴');
+    else if (m === 'sick') setSpeech('I don\u2019t feel well... 🤒');
+    else setSpeech('You\u2019re back! I missed you! 💚');
+    log('Welcome back! 🔥 ' + S.streak + '-day streak');
+  }
+  setInterval(tick, 10000);
+  setInterval(() => { if (!S.sleeping && Math.random() < 0.5) setSpeech(pick(SPEECH[mood()])); }, 20000);
+  save();
+})();
+/* cloud save for Pass holders: use whichever save is newer */
+(function cloudLoad() {
+  if (!PASS || !window.MollyPass) return;
+  window.MollyPass.api('profile-get', { device_id: window.MollyPass.deviceId() }).then(r => {
+    const c = r && r.pet_state;
+    if (c && typeof c.hunger === 'number' && (c.lastSeen || 0) > LOCAL_SEEN) {
+      S = Object.assign(defaultState(), c);
+      store(SAVE_KEY, JSON.stringify(S));
+      renderAll();
+      toast('☁️ Cloud save loaded');
+    } else { save(); }
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>
