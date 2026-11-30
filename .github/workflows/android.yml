@@ -64,7 +64,9 @@ jobs:
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::KEYSTORE_BASE64 secret is empty"; exit 1; fi
           echo "KEYSTORE_BASE64 length: ${#KEYSTORE_BASE64} chars (expected 3564)"
-          echo "$KEYSTORE_BASE64" | base64 -d > android/app/molly-games-release.keystore
+          B64=$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')
+          while [ $(( ${#B64} % 4 )) -ne 0 ]; do B64="${B64}="; done
+          printf '%s' "$B64" | base64 -d > android/app/molly-games-release.keystore
           SIZE=$(stat -c%s android/app/molly-games-release.keystore)
           echo "Keystore file size: $SIZE bytes (expected 2672)"
           if [ "$SIZE" -ne 2672 ]; then echo "::error::Keystore decoded to $SIZE bytes, expected 2672 — the secret is truncated or mangled, re-paste the full 3564-char value"; exit 1; fi
