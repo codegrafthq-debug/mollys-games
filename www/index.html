@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Molly's Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(180deg, #fdf6c9 0%, #e8f7d3 55%, #d3f0c0 100%);
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+    color: #234d1e;
+  }
+  header { text-align: center; margin: 12px 0 22px; }
+  header img { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 6px 18px rgba(35,77,30,.25); }
+  h1 { font-size: 34px; margin-top: 12px; letter-spacing: -0.5px; }
+  .tagline { font-size: 16px; color: #4c7a3f; margin-top: 6px; }
+  .cards { width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: #fff; border-radius: 22px; padding: 20px;
+    box-shadow: 0 8px 24px rgba(35,77,30,.14);
+    border: 2px solid transparent;
+  }
+  .card:active { transform: scale(.98); border-color: #58b368; }
+  .card .emoji { font-size: 46px; line-height: 1; }
+  .card h2 { font-size: 22px; margin: 10px 0 6px; }
+  .card p { font-size: 15px; line-height: 1.45; color: #4c6b44; }
+  .card .play {
+    display: inline-block; margin-top: 14px; padding: 10px 22px;
+    background: #2f9e44; color: #fff; font-weight: 700; font-size: 16px;
+    border-radius: 999px;
+  }
+  .card.pet .play { background: #e8590c; }
+  footer { margin-top: auto; padding-top: 22px; font-size: 13px; color: #6b8f5e; text-align: center; }
+  .pass-status { margin-top: 14px; font-size: 14px; font-weight: 700; color: #2f7d32; }
+  .pass-status a { color: #2f7d32; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="icon.png" alt="Molly the green parrot">
+    <h1>Molly&rsquo;s Games</h1>
+    <p class="tagline">Two games. One very cheeky parrot.</p>
+    <p class="pass-status" id="passStatus"></p>
+  </header>
+
+  <div class="cards">
+    <a class="card pet" href="mollys-world.html">
+      <div class="emoji">&#129436;</div>
+      <h2>Visit Molly&rsquo;s World</h2>
+      <p>Care for Molly the green parrot &mdash; feed her, play with her, earn coins and help her grow. She misses you when you&rsquo;re away!</p>
+      <span class="play">Visit Molly &rarr;</span>
+    </a>
+
+    <a class="card" href="flappy-molly.html">
+      <div class="emoji">&#129434;</div>
+      <h2>Play Flappy Molly</h2>
+      <p>Flap Molly through the pipes, grab the golden seeds and beat 10 pipes. Pipes +1, seeds +5 &mdash; how far can you get?</p>
+      <span class="play">Play now &rarr;</span>
+    </a>
+  </div>
+
+  <footer>Starring Molly, the green parrot</footer>
+  <!-- PLAY_BILLING_ANDROID -->
+  <script src="molly-billing.js"></script>
+  <script src="molly-pass.js"></script>
+  <script>
+    function renderPass() {
+      var el = document.getElementById('passStatus');
+      var active = false;
+      try { active = localStorage.getItem('mollyPass') === '1'; } catch (e) {}
+      if (active) { el.textContent = '\u2605 Molly Pass active — unlimited plays'; }
+      else { el.innerHTML = '<a href="#" id="getPassLink">Get Molly Pass — $1.99/month</a>';
+        document.getElementById('getPassLink').addEventListener('click', function (ev) {
+          ev.preventDefault();
+          if (window.MollyPass) window.MollyPass.show({});
+        }); }
+    }
+    document.addEventListener('mollypass-changed', renderPass);
+    renderPass();
+  </script>
+</body>
+</html>
