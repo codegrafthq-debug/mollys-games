@@ -1,4 +1,6 @@
 node_modules/
+www/cdv-store.js
+www/icon.png
 android/app/build/
 android/build/
 android/.gradle/
